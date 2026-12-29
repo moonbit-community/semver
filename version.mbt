@@ -1,10 +1,17 @@
 ///|
-/// Equality and ordering both use SemVer 2.0.0 precedence. Only the original
-/// spelling returned by `to_string()` includes build metadata.
+/// Equality and ordering ignore build metadata. `to_string()` preserves it.
 struct Version {
   source : StringView
-  core : (Decimal, Decimal, Decimal)
+  core : Core
   prerelease : ReadOnlyArray[Identifier]
+}
+
+///|
+#derive(Eq, Compare)
+priv struct Core {
+  major : Decimal
+  minor : Decimal
+  patch : Decimal
 }
 
 ///|
@@ -31,8 +38,9 @@ impl Compare for Identifier with fn compare(self, other) {
 
 ///|
 pub impl Compare for Version with fn compare(self, other) {
-  let order = self.core.compare(other.core)
+  let order = Compare::compare(self.core, other.core)
   guard order == 0 else { return order }
+
   match (self.prerelease, other.prerelease) {
     ([], []) => 0
     ([], _) => 1
